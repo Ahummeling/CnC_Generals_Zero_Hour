@@ -63,6 +63,9 @@
 #include "WW3D2/shader.h"
 #include "WW3D2/dx8caps.h"
 #include "WW3D2/colorspace.h"
+#if defined(GENONLINE)
+#include "GameNetwork/GenOnline/GenOnlineInit.h"
+#endif
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -868,6 +871,10 @@ void RTS3DScene::updateFixedLightEnvironments(RenderInfoClass & rinfo)
 	//Generate the default light environment
 	m_defaultLightEnv.Reset(Vector3(0,0,0), Get_Ambient_Light());
 	m_foggedLightEnv.Reset(Vector3(0,0,0), Get_Ambient_Light()*foggedLightFrac);
+#if defined(GENONLINE)
+	// GenOnline @bugfix arcticdolphin 19/12/2026 Unlit player colors dim with the fogged lights, so a fogged object does not show its house color at full strength.
+	m_foggedLightEnv.Set_Emissive_Scale(GenOnlineServicesManager::Settings.Graphics_UnlitPlayerColors() ? foggedLightFrac : 1.0f);
+#endif
 
 	for (Int globalLightIndex = 0; globalLightIndex < m_numGlobalLights; globalLightIndex++)
 	{

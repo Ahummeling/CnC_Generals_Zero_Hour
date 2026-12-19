@@ -10744,6 +10744,10 @@ static void UploadMaterialUniforms(bgfx::ViewId submitView)
     }
     UploadMaterialUniforms_Body(submitView);
 }
+#if defined(GENONLINE)
+// GenOnline @bugfix arcticdolphin 19/12/2026 The emissive scale of the current light environment dims the uploaded emissive color.
+static float g_emissiveScale = 1.0f;
+#endif
 static void UploadMaterialUniforms_Body(bgfx::ViewId submitView)
 {
     g_stats.materialUniformUploads++;
@@ -10755,6 +10759,11 @@ static void UploadMaterialUniforms_Body(bgfx::ViewId submitView)
         std::memcpy(m[MU_MatDiffuse],  g_draw.matDiffuse,  sizeof(float) * 4);
         std::memcpy(m[MU_MatAmbient],  g_draw.matAmbient,  sizeof(float) * 4);
         std::memcpy(m[MU_MatEmissive], g_draw.matEmissive, sizeof(float) * 4);
+#if defined(GENONLINE)
+        m[MU_MatEmissive][0] *= g_emissiveScale;
+        m[MU_MatEmissive][1] *= g_emissiveScale;
+        m[MU_MatEmissive][2] *= g_emissiveScale;
+#endif
         m[MU_TssOps0][0] = g_draw.tssOps0[0];
         m[MU_TssOps0][1] = g_draw.tssOps0[1];
         // TheSuperHackers @bugfix bobtista 09/08/2026 Take the secondary stage ops from tssOps0
@@ -13723,6 +13732,9 @@ static LightEnvironmentClass * g_lastLightEnv = nullptr;
 
 void BgfxBackend::Set_Light_Environment(LightEnvironmentClass * light_env)
 {
+#if defined(GENONLINE)
+    g_emissiveScale = light_env ? light_env->Get_Emissive_Scale() : 1.0f;
+#endif
     if (light_env != nullptr)
     {
         g_lastLightEnv = light_env;

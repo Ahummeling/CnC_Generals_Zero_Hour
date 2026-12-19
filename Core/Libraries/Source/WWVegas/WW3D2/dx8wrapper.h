@@ -398,6 +398,9 @@ public:
 	static void Set_DX8_Texture(unsigned int stage, IDirect3DBaseTexture8* texture);
 	static void Set_Light_Environment(LightEnvironmentClass* light_env);
 	static LightEnvironmentClass* Get_Light_Environment() { return Light_Environment; }
+#if defined(GENONLINE)
+	static float Get_Emissive_Scale() { return Emissive_Scale; }
+#endif
 	static void Set_Fog(bool enable, const Vector3 &color, float start, float end);
 
 	// Deferred
@@ -746,6 +749,9 @@ protected:
 	static Vector4							Pixel_Shader_Constants[MAX_PIXEL_SHADER_CONSTANTS];
 
 	static LightEnvironmentClass*		Light_Environment;
+#if defined(GENONLINE)
+	static float						Emissive_Scale;
+#endif
 
 	static DWORD							Vertex_Processing_Behavior;
 

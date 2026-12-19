@@ -144,6 +144,9 @@ Vector4							DX8Wrapper::Vertex_Shader_Constants[MAX_VERTEX_SHADER_CONSTANTS];
 Vector4							DX8Wrapper::Pixel_Shader_Constants[MAX_PIXEL_SHADER_CONSTANTS];
 
 LightEnvironmentClass*		DX8Wrapper::Light_Environment							= nullptr;
+#if defined(GENONLINE)
+float						DX8Wrapper::Emissive_Scale								= 1.0f;
+#endif
 
 DWORD								DX8Wrapper::Vertex_Processing_Behavior				= 0;
 ZTextureClass*					DX8Wrapper::Shadow_Map[MAX_SHADOW_MAPS];
@@ -3733,6 +3736,14 @@ void DX8Wrapper::Set_Light_Environment(LightEnvironmentClass* light_env)
 {
 	// Shader light environment support															*
 	Light_Environment=light_env;
+
+	// GenOnline @bugfix arcticdolphin 19/12/2026 A new emissive scale applies the material again, because the scale is folded into its emissive color.
+	const float emissiveScale = light_env ? light_env->Get_Emissive_Scale() : 1.0f;
+	if (Emissive_Scale != emissiveScale)
+	{
+		Emissive_Scale = emissiveScale;
+		render_state_changed|=MATERIAL_CHANGED;
+	}
 
 	if (light_env)
 	{
