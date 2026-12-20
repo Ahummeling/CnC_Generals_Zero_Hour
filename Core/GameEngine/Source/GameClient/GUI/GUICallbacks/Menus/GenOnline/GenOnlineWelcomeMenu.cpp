@@ -35,6 +35,8 @@
 #include "GameClient/GenOnlineMiniProfile.h"
 #include "GameClient/GenOnlineRankProgress.h"
 #include "GameClient/GenOnlineChatWrap.h"
+#include "GameClient/Mouse.h"
+#include "WW3D2/render2dsentence.h"
 #include "GameClient/GenOnlineMotd.h"
 #include "GameClient/GenOnlineMotdImages.h"
 #include "GameClient/GenOnlineUserSection.h"
@@ -472,6 +474,19 @@ static Int s_shownMOTDRevision = -1;
 static std::vector<AsciiString> s_motdLinks;
 static UnsignedInt s_motdLinkOpenedAt = 0;
 
+// The characters a line shows, span markers left out.
+static Int shownLength(const UnicodeString &line)
+{
+	Int length = 0;
+	for (const WideChar *p = line.str(); *p != 0;)
+	{
+		const Int span = Sentence_Span_Length(p);
+		p += span > 0 ? span : 1;
+		length += span > 0 ? 0 : 1;
+	}
+	return length;
+}
+
 static void updateNumPlayersOnline()
 {
 	s_shownMOTDRevision = GenOnlineServicesManager::GetInstance() == nullptr ? -1 : GenOnlineServicesManager::GetInstance()->GetMOTDRevision();
@@ -486,13 +501,15 @@ static void updateNumPlayersOnline()
 		s_motdLinks.clear();
 		for (const GenOnlineMotdRow &row : rows)
 		{
-			// A line at the centre or the right is one list row per wrapped line, so every line sits there on its own.
+			// A text line is one list row per wrapped line, so every line sits on its own and a link takes the click on its own text.
 			std::vector<UnicodeString> lines;
-			if (row.align >= 0 && row.imageId.isEmpty())
+			if (row.imageId.isEmpty())
 				GenOnlineListWrapLines(listboxInfo, row.text, lines);
 			else
 				lines.push_back(row.text);
 			listRows.push_back(-1);
+			// The shown characters of the row before this wrapped line, and the wrap takes one space between lines.
+			Int lineStart = 0;
 			for (const UnicodeString &line : lines)
 			{
 				// A full list refuses the row and answers -1.
@@ -503,8 +520,12 @@ static void updateNumPlayersOnline()
 					listRows.back() = added;
 				s_motdLinks.resize(added + 1);
 				s_motdLinks[added] = row.linkUrl;
-				if (!row.linkUrl.isEmpty())
-					GadgetListBoxSetEntryClickable(listboxInfo, added, TRUE);
+				const Int lineLength = shownLength(line);
+				const Int linkFrom = (std::max)(row.linkStart, lineStart) - lineStart;
+				const Int linkTo = (std::min)(row.linkEnd, lineStart + lineLength) - lineStart;
+				if (!row.linkUrl.isEmpty() && linkTo > linkFrom)
+					GadgetListBoxSetEntryClickableSpan(listboxInfo, added, linkFrom, linkTo);
+				lineStart += lineLength + 1;
 				if (row.imageId.isEmpty() && row.align >= 0)
 					GadgetListBoxSetEntryAlign(listboxInfo, added, 0, row.align == 0 ? LISTBOX_ALIGN_CENTER : LISTBOX_ALIGN_RIGHT);
 			}
@@ -948,7 +969,8 @@ WindowMsgHandledType GenOnlineWelcomeMenuSystem( GameWindow *window, UnsignedInt
 				const Int row = (Int)mData2;
 				if (control != listboxInfo || row < 0)
 					break;
-				if (row < (Int)s_motdLinks.size() && !s_motdLinks[row].isEmpty() && timeGetTime() - s_motdLinkOpenedAt > GetDoubleClickTime())
+				if (row < (Int)s_motdLinks.size() && !s_motdLinks[row].isEmpty() && TheMouse != nullptr
+					&& GadgetListBoxIsEntryClickableAt(listboxInfo, row, TheMouse->getMouseStatus()->pos.x) && timeGetTime() - s_motdLinkOpenedAt > GetDoubleClickTime())
 				{
 					s_motdLinkOpenedAt = timeGetTime();
 					ShellExecuteA(nullptr, "open", s_motdLinks[row].str(), nullptr, nullptr, SW_SHOWNORMAL);

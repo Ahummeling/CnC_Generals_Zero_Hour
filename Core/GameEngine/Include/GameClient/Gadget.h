@@ -351,6 +351,12 @@ typedef struct _ListEntryCell
 	// GenOnline @feature arcticdolphin 19/12/2026 A cell can sit at the left, centre or right of its column and a row can take a click in a text list.
 	Int							align;				// a ListboxAlign, the default centres an image and puts text at the left
 	Bool						clickable;		// set on the first cell, a text list shows the Hand cursor over the row
+	// GenOnline @bugfix arcticdolphin 20/12/2026 A clickable text cell can take the click on part of its text only.
+	Int							clickFrom;		// first shown character that takes the click, the whole row when clickTo is not past it
+	Int							clickTo;			// shown character after the last that takes the click
+	Bool						clickMeasured;	// clickX0 and clickX1 hold the pixel offsets of that text
+	Int							clickX0;
+	Int							clickX1;
 #endif
 } ListEntryCell;
 

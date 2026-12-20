@@ -361,7 +361,7 @@ Bool GameWindowManager::isHandCursorWindow(GameWindow* window, Int mouseX, Int m
 		// GenOnline @feature arcticdolphin 19/12/2026 A row of a text list that takes a click, such as a link of the message of the day, shows the Hand.
 		Int row = -1;
 		Int column = -1;
-		return GadgetListBoxGetEntryBasedOnXY(window, mouseX, mouseY, row, column) >= 0 && (!textOnly || GadgetListBoxIsEntryClickable(window, row));
+		return GadgetListBoxGetEntryBasedOnXY(window, mouseX, mouseY, row, column) >= 0 && (!textOnly || GadgetListBoxIsEntryClickableAt(window, row, mouseX));
 	}
 
 	if (BitIsSet(style, GWS_TAB_CONTROL))

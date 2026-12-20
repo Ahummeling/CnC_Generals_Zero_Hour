@@ -58,6 +58,7 @@
 #include "GameClient/Display.h"
 #endif
 #include "GameClient/DisplayStringManager.h"
+#include "WW3D2/render2dsentence.h"
 #include "GameClient/GameWindow.h"
 #include "GameClient/Gadget.h"
 #include "GameClient/GameWindowManager.h"
@@ -3387,6 +3388,78 @@ Bool GadgetListBoxIsEntryClickable( GameWindow *listbox, Int row )
 {
 	const ListEntryCell *cell = entryCell( listbox, row, 0 );
 	return cell != nullptr && cell->clickable;
+}
+
+void GadgetListBoxSetEntryClickableSpan( GameWindow *listbox, Int row, Int from, Int to )
+{
+	if( ListEntryCell *cell = entryCell( listbox, row, 0 ) )
+	{
+		cell->clickable = TRUE;
+		cell->clickFrom = from;
+		cell->clickTo = to;
+		cell->clickMeasured = FALSE;
+	}
+}
+
+// The width of the first count shown characters of a text cell, drawn with their span styles.
+static Int shownPrefixWidth( DisplayString *string, Int count )
+{
+	UnicodeString prefix;
+	Int shown = 0;
+	for( const WideChar *p = string->getText().str(); *p != 0 && shown < count; )
+	{
+		const Int span = Sentence_Span_Length( p );
+		const Int take = span > 0 ? span : 1;
+		for( Int i = 0; i < take; ++i )
+			prefix.concat( p[i] );
+		p += take;
+		if( span == 0 )
+			++shown;
+	}
+	DisplayString *measure = TheDisplayStringManager->newDisplayString();
+	measure->setFont( string->getFont() );
+	measure->setText( prefix );
+	Int width = 0;
+	Int height = 0;
+	measure->getSize( &width, &height );
+	TheDisplayStringManager->freeDisplayString( measure );
+	return width;
+}
+
+Bool GadgetListBoxIsEntryClickableAt( GameWindow *listbox, Int row, Int screenX )
+{
+	ListEntryCell *cell = entryCell( listbox, row, 0 );
+	if( cell == nullptr || !cell->clickable )
+		return FALSE;
+	if( cell->clickTo <= cell->clickFrom || cell->cellType != LISTBOX_TEXT || cell->data == nullptr )
+		return TRUE;
+
+	DisplayString *string = (DisplayString *)cell->data;
+	if( !cell->clickMeasured )
+	{
+		cell->clickX0 = shownPrefixWidth( string, cell->clickFrom );
+		cell->clickX1 = shownPrefixWidth( string, cell->clickTo );
+		cell->clickMeasured = TRUE;
+	}
+
+	// The text starts where W3DListBox draws it: past the kit frame and the text offset, or centred or at the right.
+	const ListboxData *list = (const ListboxData *)listbox->winGetUserData();
+	Int winX = 0;
+	Int winY = 0;
+	listbox->winGetScreenPosition( &winX, &winY );
+	const Int frame = GadgetListBoxGetKitComboFrame( listbox ) > 0 ? 0 : (std::max)( GadgetListBoxGetKitListFrame( listbox ), 0 );
+	const Int columnX = winX + frame;
+	const Int textOffsetX = GameWindowManager::winScaleLayoutSize( TEXT_X_OFFSET ) - frame;
+	Int textX = columnX + textOffsetX;
+	if( cell->align == LISTBOX_ALIGN_CENTER || cell->align == LISTBOX_ALIGN_RIGHT )
+	{
+		Int width = 0;
+		Int height = 0;
+		string->getSize( &width, &height );
+		const Int room = list->columnWidth[0] - width;
+		textX = columnX + (std::max)( textOffsetX, cell->align == LISTBOX_ALIGN_CENTER ? room / 2 : room - textOffsetX );
+	}
+	return screenX >= textX + cell->clickX0 && screenX < textX + cell->clickX1;
 }
 
 //-------------------------------------------------------------------------------------------------

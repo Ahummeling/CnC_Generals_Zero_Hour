@@ -135,7 +135,8 @@ public:
 		if (m_depth == MaxColorDepth)
 			return FALSE;
 		m_links[m_depth] = link;
-		m_linkStarts[m_depth] = linkOpensText ? m_plain.getLength() : -1;
+		m_linkStarts[m_depth] = m_plain.getLength();
+		m_linkOpensText[m_depth] = linkOpensText;
 		m_colors[m_depth++] = color;
 		return TRUE;
 	}
@@ -146,25 +147,40 @@ public:
 		if (m_depth == 0 || m_links[m_depth - 1] != link)
 			return FALSE;
 		--m_depth;
-		if (m_linkStarts[m_depth] >= 0)
+		if (m_linkOpensText[m_depth])
 		{
 			UnicodeString shown;
 			for (Int i = m_linkStarts[m_depth]; i < m_plain.getLength(); ++i)
 				shown.concat(m_plain.getCharAt(i));
-			if (GenOnlineMotdLinkUrl(shown))
-				offerUrl(shown);
+			if (GenOnlineMotdLinkUrl(shown) && m_url.isEmpty())
+			{
+				m_url = asciiOf(shown);
+				m_urlStart = m_linkStarts[m_depth];
+				m_urlEnd = m_plain.getLength();
+			}
+		}
+		else if (m_depth == m_urlDepth)
+		{
+			m_urlEnd = m_plain.getLength();
+			m_urlDepth = -1;
 		}
 		return TRUE;
 	}
 
-	// The first link with a web address of the row is the one a click opens.
+	// The first link with a web address of the row is the one a click opens, and only its text takes the click.
 	void offerUrl(const UnicodeString &url)
 	{
-		if (m_url.isEmpty())
-			m_url = asciiOf(url);
+		if (!m_url.isEmpty() || m_depth == 0)
+			return;
+		m_url = asciiOf(url);
+		m_urlDepth = m_depth - 1;
+		m_urlStart = m_linkStarts[m_urlDepth];
 	}
 
 	const AsciiString &url() const { return m_url; }
+	Int urlStart() const { return m_urlStart; }
+	// A link left open runs to the end of the row.
+	Int urlEnd() const { return m_urlDepth >= 0 ? m_plain.getLength() : m_urlEnd; }
 
 	Bool setBold(Bool bold)
 	{
@@ -183,6 +199,10 @@ private:
 	Color m_colors[MaxColorDepth] = {};
 	Bool m_links[MaxColorDepth] = {};
 	Int m_linkStarts[MaxColorDepth] = {};
+	Bool m_linkOpensText[MaxColorDepth] = {};
+	Int m_urlStart = 0;
+	Int m_urlEnd = 0;
+	Int m_urlDepth = -1;
 	Int m_depth = 0;
 	Bool m_heading;
 	Bool m_bold = FALSE;
@@ -348,6 +368,11 @@ GenOnlineMotdRow GenOnlineMotdLine(const UnicodeString &rawLine, Color defaultCo
 	}
 	row.text = builder.result().isEmpty() ? UnicodeString(L" ") : builder.result();
 	row.linkUrl = builder.url();
+	if (!row.linkUrl.isEmpty())
+	{
+		row.linkStart = builder.urlStart();
+		row.linkEnd = builder.urlEnd();
+	}
 	return row;
 }
 

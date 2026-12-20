@@ -252,6 +252,22 @@ TEST(GenOnlineMotdTest, FirstLinkOfALineCounts)
 	EXPECT_STREQ(row.linkUrl.str(), "https://a.example");
 }
 
+TEST(GenOnlineMotdTest, OnlyTheLinkTextTakesTheClick)
+{
+	const GenOnlineMotdRow named = GenOnlineMotdLine(UnicodeString(L"Read [link=https://a.example]the news[/link] today"), White);
+	EXPECT_EQ(named.linkStart, 5);
+	EXPECT_EQ(named.linkEnd, 13);
+	const GenOnlineMotdRow shown = GenOnlineMotdLine(UnicodeString(L"See [link][b]https://a.example[/b][/link]"), White);
+	EXPECT_EQ(shown.linkStart, 4);
+	EXPECT_EQ(shown.linkEnd, 21);
+	const GenOnlineMotdRow open = GenOnlineMotdLine(UnicodeString(L"Go [link=https://a.example]here"), White);
+	EXPECT_EQ(open.linkStart, 3);
+	EXPECT_EQ(open.linkEnd, 7);
+	const GenOnlineMotdRow second = GenOnlineMotdLine(UnicodeString(L"[link=https://a.example]a[/link] [link=https://b.example]bb[/link]"), White);
+	EXPECT_EQ(second.linkStart, 0);
+	EXPECT_EQ(second.linkEnd, 1);
+}
+
 TEST(GenOnlineMotdTest, LinkWithAnUnsafeAddressShowsAsWritten)
 {
 	const GenOnlineMotdRow row = GenOnlineMotdLine(UnicodeString(L"[link=file:///C:/x]a[/link]"), White);

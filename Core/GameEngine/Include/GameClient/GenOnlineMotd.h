@@ -16,6 +16,9 @@ struct GenOnlineMotdRow
 	Int align = -1;
 	// The web address the first link of the row opens on a click, empty when the row has no link.
 	AsciiString linkUrl;
+	// The characters of the shown text, span markers left out, that the link covers and that take the click.
+	Int linkStart = 0;
+	Int linkEnd = 0;
 };
 
 // Reads one line of message of the day markup. The markup is plain text with these additions:
@@ -26,7 +29,7 @@ struct GenOnlineMotdRow
 // so a stray closing tag, an unknown tag and a tag without "]" show as written. The portal preview mirrors these rules.
 // Span marker characters in the line are removed, so a line can only colour itself through the markup.
 // [link=https://...]...[/link] opens the address on a click and [link]https://...[/link] opens the address it shows.
-// The first such link of a line is the one a click on the line opens, any other link only colours.
+// The first such link of a line is the one a click on its text opens, any other link only colours.
 // A line that starts with [left], [center] or [right] sits there, a matching [/left], [/center] or [/right] may end it,
 // and the tag comes before a heading or colour code. Elsewhere in a line these tags show as written.
 GenOnlineMotdRow GenOnlineMotdLine(const UnicodeString &line, Color defaultColor);
