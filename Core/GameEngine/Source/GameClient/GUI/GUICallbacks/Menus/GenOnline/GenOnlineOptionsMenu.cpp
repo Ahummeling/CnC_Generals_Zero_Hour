@@ -47,6 +47,9 @@
 #include "GameClient/Mouse.h"
 #include "GameNetwork/GenOnline/GenOnlineInit.h"
 #include "GameNetwork/GenOnline/GenOnlineOptionValues.h"
+#include "Common/DrawModule.h"
+#include "GameClient/Drawable.h"
+#include "GameClient/GameClient.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -1228,6 +1231,26 @@ static void optionFrameRateApply(int fps)
 }
 
 // The options menu saves the antialiasing level from the same combo box, and the mode change applies it to the running device.
+// Units on the map rebuild their models so a changed player color lighting shows at once.
+static void optionRefreshPlayerColors()
+{
+	if (TheGameClient == nullptr)
+	{
+		return;
+	}
+	for (Drawable *draw = TheGameClient->firstDrawable(); draw != nullptr; draw = draw->getNextDrawable())
+	{
+		for (DrawModule **dm = draw->getDrawModules(); *dm; ++dm)
+		{
+			ObjectDrawInterface *di = (*dm)->getObjectDrawInterface();
+			if (di != nullptr)
+			{
+				di->refreshIndicatorColor();
+			}
+		}
+	}
+}
+
 static void optionAntiAliasingApply()
 {
 	GameWindow *combo = optionControl("ComboBoxAntiAliasing");
@@ -1359,7 +1382,12 @@ static void optionSettingsAccept()
 	settings.Graphics_SetAdaptiveQuality(optionChecked("CheckAdaptiveQuality", settings.Graphics_AdaptiveQuality()));
 	settings.Graphics_SetSuperweaponEffects(optionChecked("CheckSuperweaponEffects", settings.Graphics_SuperweaponEffects()));
 	settings.Graphics_SetSunShadows(optionChecked("CheckSunShadows", settings.Graphics_SunShadows()));
-	settings.Graphics_SetUnlitPlayerColors(optionChecked("CheckUnlitPlayerColors", settings.Graphics_UnlitPlayerColors()));
+	const bool unlitPlayerColors = optionChecked("CheckUnlitPlayerColors", settings.Graphics_UnlitPlayerColors());
+	if (unlitPlayerColors != settings.Graphics_UnlitPlayerColors())
+	{
+		settings.Graphics_SetUnlitPlayerColors(unlitPlayerColors);
+		optionRefreshPlayerColors();
+	}
 	settings.Graphics_SetFxaa(optionChecked("CheckFxaa", settings.Graphics_Fxaa()));
 	settings.Graphics_SetSharpen(optionChecked("CheckSharpen", settings.Graphics_Sharpen()));
 	optionVSyncApply(optionChecked("CheckVSync", settings.Graphics_VSync()));

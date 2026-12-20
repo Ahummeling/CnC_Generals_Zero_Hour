@@ -264,6 +264,10 @@ RenderObjClass * W3DAssetManager::Create_Render_Obj(const char* name)
 }
 
 //---------------------------------------------------------------------
+#if defined(GENONLINE)
+static int UnlitTextureHouseColor(int color);
+#endif
+
 /** 'Generals' specific munging to encode team color and scale in model name */
 static inline void Munge_Render_Obj_Name(char *newname, size_t newname_size, const char *oldname, float scale,
 	const int color, const char *textureName)
@@ -275,7 +279,17 @@ static inline void Munge_Render_Obj_Name(char *newname, size_t newname_size, con
 	if (!textureName)
 		textureName = "";
 
+#if defined(GENONLINE)
+	// GenOnline @feature arcticdolphin 20/12/2026 Unlit player colors give a model other materials and a texture baked for the map light, so its name keeps both apart.
+	char lighting[16] = "";
+	if (color != 0 && GenOnlineServicesManager::Settings.Graphics_UnlitPlayerColors())
+	{
+		snprintf(lighting, sizeof(lighting), "u%d", UnlitTextureHouseColor(color));
+	}
+	snprintf(newname, newname_size, "#%d%s!%g!%s#%s", color, lighting, scale, textureName, lower_case_name);
+#else
 	snprintf(newname, newname_size, "#%d!%g!%s#%s", color, scale, textureName, lower_case_name);
+#endif
 }
 
 //---------------------------------------------------------------------
