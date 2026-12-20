@@ -534,7 +534,7 @@ SETUP_ADDED_WINDOWS = {
     ),
     # the staff rows of the player menus, the menu code shows each for the permissions of the local player
     **{f"Window/Menus/{menu}.wnd": tuple((button, "ButtonStats", "ENABLED+IMAGE+HIDDEN", [(r'^([ \t]*TEXT[ \t]*=[ \t]*)"GUI:Stats";', r'\g<1>"";')])
-                                       for button in ("ButtonKick", "ButtonMute", "ButtonBan"))
+                                       for button in ("ButtonWarn", "ButtonKick", "ButtonMute", "ButtonBan"))
        for menu in ("RCBuddiesMenu", "RCNonBuddiesMenu")},
     # the My reports row of the menu of the local player
     "Window/Menus/RCLocalPlayerMenu.wnd": (
